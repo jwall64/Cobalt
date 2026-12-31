@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
-project(Cobalt LANGUAGES C CXX)
+project(Cobalt LANGUAGES CXX)
 
 option(CO_BUILD_TESTS "Build Tests" ON)
 option(CO_ENABLE_ASAN "Enable AddressSanitizer" OFF)
@@ -33,7 +33,7 @@ else()
 endif()
 target_include_directories(Cobalt PUBLIC ${CO_INCLUDE_DIR})
 target_include_directories(Cobalt PRIVATE ${CO_SRC_DIR})
-target_precompile_headers(Cobalt PUBLIC ${CO_HEADERS})
+target_precompile_headers(Cobalt PUBLIC "$<$<COMPILE_LANGUAGE:CXX>:${CO_HEADERS}>")
 
 if(WIN32)
     target_link_libraries(Cobalt PUBLIC

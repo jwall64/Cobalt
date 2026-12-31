@@ -1,0 +1,29 @@
+name: Build and Test
+on:
+  push:
+    branches: [ "main" ]
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        build_type: [Debug,Release]
+        shared: [ON,OFF]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configure CMake
+        run: >
+          cmake -B ${{github.workspace}}/build 
+          -DCMAKE_BUILD_TYPE=${{matrix.build_type}} 
+          -DCO_BUILD_SHARED=${{matrix.shared}} 
+          -DCO_BUILD_TESTS=ON
+      - name: Build
+        run: >
+          cmake --build ${{github.workspace}}/build
+          --config ${{matrix.build_type}}
+          --parallel
+      - name: Run CTest
+        working-directory: ${{github.workspace}}/build
+        run: ctest -C ${{matrix.build_type}} --output-on-failure
