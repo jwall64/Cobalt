@@ -128,6 +128,39 @@ public:
         return Result::SUCCESS;
     }
 
+    T* get(usize index) {
+        Slot* begin = _beginSlot();
+        Slot* end = _endSlot();
+        if(begin == nullptr || end == nullptr) return nullptr;
+
+        const usize slotCount = static_cast<usize>(end - begin);
+        if(index >= slotCount) return nullptr;
+
+        Slot* slot = begin + index;
+        Slot* currentFree = _pFirstFree;
+        while(currentFree != nullptr && currentFree <= slot) {
+            if(currentFree == slot) return nullptr;
+            currentFree = currentFree->next;
+        }
+
+        return std::launder(reinterpret_cast<T*>(slot->storage));
+    }
+
+    Result indexOf(void* ptr, usize* index) {
+        if(index == nullptr) return Result::INVALID_ARGUMENT;
+        if(ptr == nullptr || ptr < static_cast<void*>(_beginSlot()) || ptr >= static_cast<void*>(_endSlot())) {
+            return Result::OUT_OF_BOUNDS;
+        }
+
+        const usize diff = static_cast<const u8*>(static_cast<const void*>(ptr))
+            - static_cast<const u8*>(static_cast<const void*>(_beginSlot()));
+        if(diff % sizeof(Slot) != 0) return Result::INVALID_ARGUMENT;
+
+        *index = diff / sizeof(Slot);
+        return Result::SUCCESS;
+    }
+
+
     usize capacity() const {
         return _alloc().capacity() / sizeof(Slot);
     }

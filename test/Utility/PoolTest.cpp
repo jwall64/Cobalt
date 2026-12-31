@@ -420,3 +420,122 @@ TEST(PoolTest, RecreatingPoolOverExistingPoolDestroysLiveObjects) {
     EXPECT_EQ(TrackedItem::constructed, 2);
     EXPECT_EQ(TrackedItem::destroyed, 2);
 }
+
+TEST(PoolTest, GetReturnsLiveItemsAndNullForFreeOrOutOfRange) {
+    co::Pool<TestItem> pool;
+    ASSERT_EQ(co::Pool<TestItem>::create(4, &pool).value, co::Result::SUCCESS);
+
+    EXPECT_EQ(pool.get(0), nullptr);
+    EXPECT_EQ(pool.get(100), nullptr);
+
+    TestItem* a = nullptr;
+    TestItem* b = nullptr;
+    TestItem* c = nullptr;
+    ASSERT_EQ(pool.push(&a).value, co::Result::SUCCESS);
+    ASSERT_EQ(pool.push(&b).value, co::Result::SUCCESS);
+    ASSERT_EQ(pool.push(&c).value, co::Result::SUCCESS);
+    a->id = 10;
+    b->id = 20;
+    c->id = 30;
+
+    EXPECT_EQ(pool.get(0), a);
+    EXPECT_EQ(pool.get(1), b);
+    EXPECT_EQ(pool.get(2), c);
+    EXPECT_EQ(pool.get(3), nullptr);
+
+    ASSERT_EQ(pool.pop(b).value, co::Result::SUCCESS);
+    EXPECT_EQ(pool.get(0), a);
+    EXPECT_EQ(pool.get(1), nullptr);
+    EXPECT_EQ(pool.get(2), c);
+
+    TestItem* reused = nullptr;
+    ASSERT_EQ(pool.push(&reused).value, co::Result::SUCCESS);
+    EXPECT_EQ(reused, b);
+    reused->id = 99;
+    EXPECT_EQ(pool.get(1), reused);
+    ASSERT_NE(pool.get(1), nullptr);
+    EXPECT_EQ(pool.get(1)->id, 99u);
+}
+
+TEST(PoolTest, IndexOfValidatesPointersAndReturnsSlotIndex) {
+    co::Pool<TestItem> pool;
+    ASSERT_EQ(co::Pool<TestItem>::create(4, &pool).value, co::Result::SUCCESS);
+
+    TestItem* a = nullptr;
+    TestItem* b = nullptr;
+    ASSERT_EQ(pool.push(&a).value, co::Result::SUCCESS);
+    ASSERT_EQ(pool.push(&b).value, co::Result::SUCCESS);
+
+    usize index = 123;
+    EXPECT_EQ(pool.indexOf(nullptr, &index).value, co::Result::OUT_OF_BOUNDS);
+    EXPECT_EQ(pool.indexOf(a, nullptr).value, co::Result::INVALID_ARGUMENT);
+
+    TestItem external{};
+    EXPECT_EQ(pool.indexOf(&external, &index).value, co::Result::OUT_OF_BOUNDS);
+    EXPECT_EQ(pool.indexOf(a - 1, &index).value, co::Result::OUT_OF_BOUNDS);
+    EXPECT_EQ(pool.indexOf(b + 1, &index).value, co::Result::OUT_OF_BOUNDS);
+
+    auto* misaligned = reinterpret_cast<TestItem*>(reinterpret_cast<co::u8*>(a) + 1);
+    EXPECT_EQ(pool.indexOf(misaligned, &index).value, co::Result::INVALID_ARGUMENT);
+
+    ASSERT_EQ(pool.indexOf(a, &index).value, co::Result::SUCCESS);
+    EXPECT_EQ(index, 0u);
+    ASSERT_EQ(pool.indexOf(b, &index).value, co::Result::SUCCESS);
+    EXPECT_EQ(index, 1u);
+
+    ASSERT_EQ(pool.pop(a).value, co::Result::SUCCESS);
+    usize freedIndex = 999;
+    ASSERT_EQ(pool.indexOf(a, &freedIndex).value, co::Result::SUCCESS);
+    EXPECT_EQ(freedIndex, 0u);
+    EXPECT_EQ(pool.get(freedIndex), nullptr);
+}
+
+TEST(PoolTest, GetAndIndexOfWorkForSmallTypes) {
+    co::Pool<SmallItem> pool;
+    ASSERT_EQ(co::Pool<SmallItem>::create(8, &pool).value, co::Result::SUCCESS);
+
+    SmallItem* p0 = nullptr;
+    SmallItem* p1 = nullptr;
+    SmallItem* p2 = nullptr;
+    ASSERT_EQ(pool.push(&p0).value, co::Result::SUCCESS);
+    ASSERT_EQ(pool.push(&p1).value, co::Result::SUCCESS);
+    ASSERT_EQ(pool.push(&p2).value, co::Result::SUCCESS);
+    p0->value = 7;
+    p1->value = 8;
+    p2->value = 9;
+
+    EXPECT_EQ(pool.get(0), p0);
+    EXPECT_EQ(pool.get(1), p1);
+    EXPECT_EQ(pool.get(2), p2);
+    EXPECT_EQ(pool.get(3), nullptr);
+
+    usize i0 = 999;
+    usize i1 = 999;
+    usize i2 = 999;
+    ASSERT_EQ(pool.indexOf(p0, &i0).value, co::Result::SUCCESS);
+    ASSERT_EQ(pool.indexOf(p1, &i1).value, co::Result::SUCCESS);
+    ASSERT_EQ(pool.indexOf(p2, &i2).value, co::Result::SUCCESS);
+    EXPECT_EQ(i0, 0u);
+    EXPECT_EQ(i1, 1u);
+    EXPECT_EQ(i2, 2u);
+
+    ASSERT_EQ(pool.pop(p1).value, co::Result::SUCCESS);
+    EXPECT_EQ(pool.get(1), nullptr);
+
+    usize freedIndex = 999;
+    ASSERT_EQ(pool.indexOf(p1, &freedIndex).value, co::Result::SUCCESS);
+    EXPECT_EQ(freedIndex, 1u);
+}
+
+TEST(PoolTest, GetAndIndexOfOnDefaultConstructedPool) {
+    co::Pool<TestItem> pool;
+
+    EXPECT_EQ(pool.get(0), nullptr);
+    EXPECT_EQ(pool.get(1), nullptr);
+
+    usize index = 77;
+    TestItem stackItem{};
+    EXPECT_EQ(pool.indexOf(nullptr, &index).value, co::Result::OUT_OF_BOUNDS);
+    EXPECT_EQ(pool.indexOf(&stackItem, &index).value, co::Result::OUT_OF_BOUNDS);
+    EXPECT_EQ(pool.indexOf(&stackItem, nullptr).value, co::Result::INVALID_ARGUMENT);
+}
