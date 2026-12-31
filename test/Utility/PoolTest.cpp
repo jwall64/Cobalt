@@ -425,6 +425,8 @@ TEST(PoolTest, GetReturnsLiveItemsAndNullForFreeOrOutOfRange) {
     co::Pool<TestItem> pool;
     ASSERT_EQ(co::Pool<TestItem>::create(4, &pool).value, co::Result::SUCCESS);
 
+    const co::Pool<TestItem>* pPool = &pool;
+
     EXPECT_EQ(pool.get(0), nullptr);
     EXPECT_EQ(pool.get(100), nullptr);
 
@@ -446,7 +448,7 @@ TEST(PoolTest, GetReturnsLiveItemsAndNullForFreeOrOutOfRange) {
     ASSERT_EQ(pool.pop(b).value, co::Result::SUCCESS);
     EXPECT_EQ(pool.get(0), a);
     EXPECT_EQ(pool.get(1), nullptr);
-    EXPECT_EQ(pool.get(2), c);
+    EXPECT_EQ(pPool->get(2), c);
 
     TestItem* reused = nullptr;
     ASSERT_EQ(pool.push(&reused).value, co::Result::SUCCESS);

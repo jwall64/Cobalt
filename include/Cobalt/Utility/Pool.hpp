@@ -128,7 +128,25 @@ public:
         return Result::SUCCESS;
     }
 
-    T* get(usize index) {
+    const T* get(usize index) const noexcept {
+        const Slot* begin = _beginSlot();
+        const Slot* end = _endSlot();
+        if(begin == nullptr || end == nullptr) return nullptr;
+
+        const usize slotCount = static_cast<usize>(end - begin);
+        if(index >= slotCount) return nullptr;
+
+        const Slot* slot = begin + index;
+        const Slot* currentFree = _pFirstFree;
+        while(currentFree != nullptr && currentFree <= slot) {
+            if(currentFree == slot) return nullptr;
+            currentFree = currentFree->next;
+        }
+
+        return std::launder(reinterpret_cast<const T*>(slot->storage));
+    }
+
+    T* get(usize index) noexcept {
         Slot* begin = _beginSlot();
         Slot* end = _endSlot();
         if(begin == nullptr || end == nullptr) return nullptr;
@@ -146,9 +164,9 @@ public:
         return std::launder(reinterpret_cast<T*>(slot->storage));
     }
 
-    Result indexOf(void* ptr, usize* index) {
+    Result indexOf(void* ptr, usize* index) const noexcept {
         if(index == nullptr) return Result::INVALID_ARGUMENT;
-        if(ptr == nullptr || ptr < static_cast<void*>(_beginSlot()) || ptr >= static_cast<void*>(_endSlot())) {
+        if(ptr == nullptr || ptr < static_cast<const void*>(_beginSlot()) || ptr >= static_cast<const void*>(_endSlot())) {
             return Result::OUT_OF_BOUNDS;
         }
 
