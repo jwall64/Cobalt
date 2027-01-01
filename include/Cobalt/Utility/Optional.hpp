@@ -2,6 +2,7 @@
 
 #include <Cobalt/Core/Types.hpp>
 #include <Cobalt/Core/Assert.hpp>
+#include <Cobalt/Utility/FunctionRef.hpp>
 
 #include <utility>
 #include <memory>
@@ -117,8 +118,18 @@ public:
         return *_ptr();
     }
 
+    constexpr T& operator*() noexcept {
+        CO_ASSERT(_mHasValue);
+        return *_ptr();
+    }
+
 
     constexpr const T* operator->() const noexcept {
+        CO_ASSERT(_mHasValue);
+        return _ptr();
+    }
+
+    constexpr T* operator->() noexcept {
         CO_ASSERT(_mHasValue);
         return _ptr();
     }
