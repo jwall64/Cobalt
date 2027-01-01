@@ -27,7 +27,7 @@ enum class JsonNumberType {
 };
 
 
-struct JsonNumber {
+struct CO_API JsonNumber {
     JsonNumberType type;
     union {
         u64 uintValue;
@@ -63,9 +63,9 @@ struct JsonNumber {
     }
 };
 
-struct JsonObject;
-struct JsonElement;
-struct JsonArray {
+struct CO_API JsonObject;
+struct CO_API JsonElement;
+struct CO_API JsonArray {
     JsonElement* elements;
     usize count;
 
@@ -89,7 +89,7 @@ struct JsonArray {
     bool getBoolean(usize index, bool defaultValue=false) const;
 };
 
-struct JsonObject {
+struct CO_API JsonObject {
     struct Entry;
     struct Bucket {
         usize offset;
@@ -118,7 +118,7 @@ struct JsonObject {
     bool getBoolean(StringView key, bool defaultValue=false) const;
 };
 
-class JsonElement {
+class CO_API JsonElement {
 public:
 
     JsonElement() :
@@ -269,16 +269,16 @@ inline const JsonObject::Entry* JsonObject::end() const {
     return entries + entryCount;
 }
 
-Result parseJson(Reader reader, LinearAllocator storage, JsonElement* outElement, Optional<LinearAllocator> tempStorage = {}, bool retainOrder = false);
-Result parseJson(StringView string, LinearAllocator storage, JsonElement* outElement, Optional<LinearAllocator> tempStorage = {}, bool retainOrder = false);
-Result parseJsonNumber(Reader reader, JsonNumber* outNumber);
-Result parseJsonNumber(StringView string, JsonNumber* outNumber);
+Result CO_API parseJson(Reader reader, LinearAllocator storage, JsonElement* outElement, Optional<LinearAllocator> tempStorage = {}, bool retainOrder = false);
+Result CO_API parseJson(StringView string, LinearAllocator storage, JsonElement* outElement, Optional<LinearAllocator> tempStorage = {}, bool retainOrder = false);
+Result CO_API parseJsonNumber(Reader reader, JsonNumber* outNumber);
+Result CO_API parseJsonNumber(StringView string, JsonNumber* outNumber);
 
-Result writeJson(Writer writer, JsonElement element);
+Result CO_API writeJson(Writer writer, JsonElement element);
 
-inline Result write(JsonElement element, Writer writer) { return writeJson(writer, element); }
-inline Result write(JsonArray element, Writer writer) { return writeJson(writer, element); }
-inline Result write(JsonObject element, Writer writer) { return writeJson(writer, element); }
+inline Result CO_API write(JsonElement element, Writer writer) { return writeJson(writer, element); }
+inline Result CO_API write(JsonArray element, Writer writer) { return writeJson(writer, element); }
+inline Result CO_API write(JsonObject element, Writer writer) { return writeJson(writer, element); }
 
 
 } // namespace co

@@ -6,8 +6,8 @@
 
 namespace co {
 
-Result writeCodePoint(Writer writer, u32 codePoint);
+Result CO_API writeCodePoint(Writer writer, u32 codePoint);
 
-Result readCodePoint(Reader reader, u32* outCodePoint);
+Result CO_API readCodePoint(Reader reader, u32* outCodePoint);
 
 } // namespace co
